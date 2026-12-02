@@ -138,6 +138,7 @@ emitStackTrace(J9VMThread *currentThread, I_32 skipCount)
 
 	return stackTraceID;
 }
+
 static void
 freeThreadIDs(J9VMThread *currentThread)
 {
@@ -279,6 +280,9 @@ jfrEventSize(J9JFREvent *jfrEvent)
 		break;
 	case J9JFR_EVENT_TYPE_JAVA_EVENT_DATA:
 		size = sizeof(J9JFRJavaEventData) + ((J9JFRJavaEventData *)jfrEvent)->size;
+		break;
+	case J9JFR_EVENT_TYPE_CLASS_REFERENCE:
+		size = sizeof(J9JFRClassReference);
 		break;
 	case J9JFR_EVENT_TYPE_OBJECT_ALLOCATION_SAMPLE:
 		size = sizeof(J9JFRObjectAllocationSample)
@@ -583,6 +587,16 @@ done:
 		Trc_VM_jfrReserveBuffer_nullBuffer(currentThread, sampleThread, size, areBuffersReady, isJFRDisabledOnThread);
 	}
 	return jfrEvent;
+}
+
+void
+emitClassReference(J9VMThread *currentThread, J9Class *clazz)
+{
+	J9JFRClassReference *jfrEvent = (J9JFRClassReference *)reserveBuffer(currentThread, currentThread, sizeof(J9JFRClassReference));
+	if (NULL != jfrEvent) {
+		initializeEventFields(currentThread, currentThread, (J9JFREvent *)jfrEvent, J9JFR_EVENT_TYPE_CLASS_REFERENCE);
+		jfrEvent->clazz = clazz;
+	}
 }
 
 /**

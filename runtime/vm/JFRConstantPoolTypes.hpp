@@ -45,7 +45,7 @@ J9_DECLARE_CONSTANT_UTF8(unknownClass, "(defaultPackage)/(unknownClass)");
 J9_DECLARE_CONSTANT_UTF8(nativeMethod, "(nativeMethod)");
 J9_DECLARE_CONSTANT_UTF8(nativeMethodSignature, "()");
 J9_DECLARE_CONSTANT_UTF8(defaultPackage, "");
-J9_DECLARE_CONSTANT_UTF8(bootLoaderName, "boostrapClassLoader");
+J9_DECLARE_CONSTANT_UTF8(bootLoaderName, "bootstrap");
 J9_DECLARE_CONSTANT_UTF8(unknownThread, "unknown thread");
 
 enum JFRStringConstants {
@@ -1611,6 +1611,9 @@ public:
 			}
 			case J9JFR_EVENT_TYPE_JAVA_EVENT_DATA:
 				addJavaEventDataEntry((J9JFRJavaEventData *)event);
+				break;
+			case J9JFR_EVENT_TYPE_CLASS_REFERENCE:
+				getClassEntry(((J9JFRClassReference *)event)->clazz);
 				break;
 			case J9JFR_EVENT_TYPE_OBJECT_ALLOCATION_SAMPLE:
 				addObjectAllocationSampleEntry((J9JFRObjectAllocationSample *)event);

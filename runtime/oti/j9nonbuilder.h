@@ -608,6 +608,12 @@ typedef struct J9JFRJavaEventData {
 
 #define J9JFRJAVAEVENTDATA_EVENTDATA(jfrEvent) ((U_8 *)(((J9JFRJavaEventData *)(jfrEvent)) + 1))
 
+/* Records a class whose ID was handed to Java so that it is added to the class constant pool. */
+typedef struct J9JFRClassReference {
+	J9JFR_EVENT_COMMON_FIELDS
+	struct J9Class *clazz;
+} J9JFRClassReference;
+
 /* Variable-size structure - stackTraceSize worth of UDATA follow the fixed portion */
 typedef struct J9JFRObjectAllocationSample {
 	J9JFR_EVENT_WITH_STACKTRACE_FIELDS
@@ -5795,6 +5801,7 @@ typedef struct J9InternalVMFunctions {
 	I_64 (*getThreadTID)(struct J9VMThread *currentThread, struct J9VMThread *vmThread);
 	U_32 (*emitStackTrace)(struct J9VMThread *currentThread, I_32 skipCount);
 	void (*flushJavaJFRBuffer)(struct J9VMThread *currentThread, jobject eventWriterRef, I_32 uncommited, I_32 needed);
+	void (*emitClassReference)(struct J9VMThread *currentThread, struct J9Class *clazz);
 #endif /* defined(J9VM_OPT_JFR) */
 #if defined(J9VM_OPT_SNAPSHOTS)
 	void (*initializeSnapshotClassLoaderObject)(struct J9JavaVM *javaVM, struct J9ClassLoader *classLoader, j9object_t classLoaderObject);

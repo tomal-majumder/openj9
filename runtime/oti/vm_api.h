@@ -6129,6 +6129,18 @@ emitStackTrace(J9VMThread *currentThread, I_32 skipCount);
 
 void
 flushJavaJFRBuffer(J9VMThread *currentThread, jobject eventWriterRef, I_32 uncommited, I_32 needed);
+
+/**
+ * Record that the ID of a class was handed to a Java event writer, so that the class is
+ * added to the class constant pool of the chunk the event is written to.
+ *
+ * The current thread must have VM access.
+ *
+ * @param currentThread[in] the current J9VMThread
+ * @param clazz[in] the class whose ID was handed out
+ */
+void
+emitClassReference(J9VMThread *currentThread, J9Class *clazz);
 #endif /* defined(J9VM_OPT_JFR) */
 
 #ifdef __cplusplus

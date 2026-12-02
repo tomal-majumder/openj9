@@ -476,11 +476,32 @@ VM_JFRConstantPoolTypes::getClassEntry(J9Class *clazz, bool shallow)
 
 	{
 		J9ROMClass *romClass = clazz->romClass;
-		if (J9ROMCLASS_IS_ARRAY(romClass)) {
+		bool isArray = J9ROMCLASS_IS_ARRAY(romClass);
+		U_32 modifiers = 0;
+
+		if (isArray) {
 			J9ArrayClass *arrayClass = (J9ArrayClass *)clazz;
 			romClass = arrayClass->leafComponentType->romClass;
 		}
 		entry->hidden = J9_ARE_ANY_BITS_SET(romClass->extraModifiers, J9AccClassAnonClass | J9AccClassHidden);
+
+		/* Report the same value as java.lang.Class.getModifiers(). The raw ROM class modifiers
+		 * contain ACC_SUPER and J9-internal bits, and the declared access of a nested class is
+		 * only available in memberAccessFlags.
+		 */
+		if (J9_ARE_NO_BITS_SET(romClass->extraModifiers, J9AccClassInnerClass)) {
+			modifiers = romClass->modifiers;
+		} else {
+			modifiers = romClass->memberAccessFlags;
+		}
+		if (isArray) {
+			modifiers |= J9AccAbstract | J9AccFinal;
+			modifiers &= J9AccPublic | J9AccPrivate | J9AccProtected | J9AccAbstract | J9AccFinal;
+		} else {
+			modifiers &= J9AccPublic | J9AccPrivate | J9AccProtected | J9AccStatic | J9AccFinal
+					| J9AccInterface | J9AccAbstract | J9AccSynthetic | J9AccAnnotation | J9AccEnum;
+		}
+		entry->modifiers = modifiers;
 	}
 
 	entry->classLoaderIndex = addClassLoaderEntry(clazz->classLoader, shallow);
@@ -492,8 +513,6 @@ VM_JFRConstantPoolTypes::getClassEntry(J9Class *clazz, bool shallow)
 	if (isResultNotOKay()) {
 		goto done;
 	}
-
-	entry->modifiers = clazz->romClass->modifiers;
 
 	if (NULL != entry && !entry->shallow) {
 		entry->index = clazz->classID;
@@ -754,28 +773,13 @@ VM_JFRConstantPoolTypes::addClassLoaderEntry(J9ClassLoader *classLoader, bool sh
 		entry = &entryBuffer;
 	}
 
-	if (shallow) {
-		entry->classIndex = getShallowClassEntry(J9OBJECT_CLAZZ(_currentThread, classLoader->classLoaderObject));
-	} else {
-		entry->classIndex = getClassEntry(J9OBJECT_CLAZZ(_currentThread, classLoader->classLoaderObject), false);
-	}
-	if (isResultNotOKay()) goto done;
-
-#if JAVA_SPEC_VERSION > 8
-	loaderName = J9VMJAVALANGCLASSLOADER_CLASSLOADERNAME(_currentThread, classLoader->classLoaderObject);
-	if (NULL == loaderName) {
-		entry->nameIndex = addStringUTF8Entry((J9UTF8*)&bootLoaderName);
-	} else
-#endif /* JAVA_SPEC_VERSION > 8 */
-	{
-		entry->nameIndex = addStringEntry(loaderName);
-	}
-
-	if (isResultNotOKay()) goto done;
-
 	entry->index = _classLoaderCount;
 	_classLoaderCount++;
 
+	/* Add the entry before creating the class entry of the class loader object. That class
+	 * can be defined by this same class loader (e.g. the bootstrap class loader), in which case
+	 * the lookup above must find this entry rather than recurse indefinitely.
+	 */
 	entry = (ClassloaderEntry*) hashTableAdd(_classLoaderTable, entry);
 	if (NULL == entry) {
 		_buildResult = OutOfMemory;
@@ -792,6 +796,23 @@ VM_JFRConstantPoolTypes::addClassLoaderEntry(J9ClassLoader *classLoader, bool sh
 	_previousClassloaderEntry = entry;
 
 	index = entry->index;
+
+	if (shallow) {
+		entry->classIndex = getShallowClassEntry(J9OBJECT_CLAZZ(_currentThread, classLoader->classLoaderObject));
+	} else {
+		entry->classIndex = getClassEntry(J9OBJECT_CLAZZ(_currentThread, classLoader->classLoaderObject), false);
+	}
+	if (isResultNotOKay()) goto done;
+
+#if JAVA_SPEC_VERSION > 8
+	loaderName = J9VMJAVALANGCLASSLOADER_CLASSLOADERNAME(_currentThread, classLoader->classLoaderObject);
+	if (NULL == loaderName) {
+		entry->nameIndex = addStringUTF8Entry((J9UTF8*)&bootLoaderName);
+	} else
+#endif /* JAVA_SPEC_VERSION > 8 */
+	{
+		entry->nameIndex = addStringEntry(loaderName);
+	}
 
 done:
 	return index;

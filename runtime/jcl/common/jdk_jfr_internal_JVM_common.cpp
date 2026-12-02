@@ -315,8 +315,8 @@ Java_jdk_jfr_internal_JVM_getClassId(JNIEnv *env, jclass clazz, jclass targetCla
 	jlong classID = 0;
 
 	vmFuncs->internalEnterVMFromJNI(currentThread);
-	j9object_t classObject = J9_JNI_UNWRAP_REFERENCE(targetClass);
-	J9Class *targetClazz = J9OBJECT_CLAZZ(currentThread, classObject);
+	J9Class *targetClazz = J9VM_J9CLASS_FROM_JCLASS(currentThread, targetClass);
+	vmFuncs->emitClassReference(currentThread, targetClazz);
 	classID = (jlong)targetClazz->classID;
 	vmFuncs->internalExitVMToJNI(currentThread);
 
